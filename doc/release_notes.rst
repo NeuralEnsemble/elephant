@@ -2,6 +2,17 @@
 Release Notes
 =============
 
+Unreleased
+==========
+
+Bug Fixes
+---------
+- Corrected Wilson spectral matrix factorization used by spectral Granger
+  causality: the causal bracket is now applied to lag coefficients, the
+  initial and output factors use the zero-lag coefficient, and the innovation
+  covariance/transfer function use the matching normalization, including
+  the half-weighted Nyquist lag for even-length transforms. (#727)
+
 Release 1.2.1
 =============
 This is a patch release of Elephant, restoring full C++ acceleration for the SPADE module on macOS and Windows, and modernizing the build system.
