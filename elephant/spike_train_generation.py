@@ -774,7 +774,7 @@ class StationaryPoissonProcess(RenewalProcess):
         # random_uniform > self.rate * self.refractory_period
         return (np.log(1. - self.rate * self.refractory_period)
                 - np.log(1. - random_uniform)
-                ) / self.effective_rate + self.refractory_period
+                ) / self.effective_rate + self.refractory_period + self._t_start
 
     @property
     def expected_cv(self):

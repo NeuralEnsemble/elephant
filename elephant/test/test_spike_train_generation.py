@@ -372,6 +372,21 @@ class StationaryPoissonProcessTestCase(unittest.TestCase):
             self.assertEqual(spiketrain.t_start, t_start)
             self.assertEqual(spiketrain.t_stop, t_stop)
 
+    def test_t_start_equilibrium_refractory_period(self):
+        # the first spike of an equilibrium process with dead time
+        # is drawn relative to t_start
+        t_start = 5000 * pq.ms
+        process = StationaryPoissonProcess(
+            rate=20 * pq.Hz, t_start=t_start, t_stop=6000 * pq.ms,
+            refractory_period=3 * pq.ms, equilibrium=True)
+        np.random.seed(0)
+        first_spikes = [
+            process.generate_spiketrain(as_array=True)[0] - t_start.item()
+            for _ in range(1000)]
+        self.assertGreaterEqual(np.min(first_spikes), 0.)
+        # mean forward recurrence time is (1 + CV**2) / (2 * rate) = 47.1 ms
+        self.assertAlmostEqual(np.mean(first_spikes), 47.1, delta=5.)
+
     def test_zero_rate(self):
         for refractory_period in (None, 3 * pq.ms):
             with warnings.catch_warnings():
