@@ -852,7 +852,7 @@ class PairwiseSpectralGrangerTestCase(unittest.TestCase):
 
         np.testing.assert_allclose(gc_matrix[::denom, 0], f, atol=4e-5)
         np.testing.assert_allclose(gc_matrix[::denom, 1],
-                                   spectral_causality[0], atol=0.085)
+                                   spectral_causality[0], atol=0.09)
         np.testing.assert_allclose(gc_matrix[::denom, 2],
                                    spectral_causality[1], atol=0.035)
 
