@@ -903,7 +903,7 @@ def spike_time_tiling_coefficient(spiketrain_i: neo.core.SpikeTrain,
         tiled_spikes_j = np.isclose(
             spiketrain_j.times.magnitude[:, np.newaxis],
             spiketrain_i.times.magnitude,
-            atol=dt.item())
+             atol=dt.item(), rtol=0)
         # Determine which spikes in spiketrain_j satisfy the time window
         # condition.
         tiled_spike_indices = np.any(tiled_spikes_j, axis=1)
