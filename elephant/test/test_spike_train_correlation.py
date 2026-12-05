@@ -838,6 +838,15 @@ class SpikeTimeTilingCoefficientTestCase(unittest.TestCase):
         sttc_sorted_E8_B3 = sc.sttc(spiketrain_E8,
                                     spiketrain_B3, dt=0.10 * pq.s)
         self.assertAlmostEqual(sttc_unsorted_E8_B3, sttc_sorted_E8_B3)
+        
+    def test_sttc_window_independent_of_spike_time(self):
+    """Two spikes 5.1 ms apart should not be coincident for dt = 5 ms at any
+    spike time."""
+    
+    for t in [1., 20.]:
+        st1 = neo.SpikeTrain([t], units='s', t_stop=40.)
+        st2 = neo.SpikeTrain([t + 0.0051], units='s', t_stop=40.)
+        self.assertAlmostEqual(sc.sttc(st1, st2, dt=5 * pq.ms), -0.00025)
 
     def test_sttc_validation_test(self):
         """This test checks the results of elephants implementation of
