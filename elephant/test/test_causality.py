@@ -476,7 +476,6 @@ class PairwiseSpectralGrangerTestCase(unittest.TestCase):
             np.fft.ifft(transfer, axis=0)[0], np.eye(2),
             rtol=1e-8, atol=1e-10)
 
-
     def test_pairwise_spectral_granger_covariance_fs_scaling(self):
         """Recover physical innovation covariance for fs != 1 Hz."""
         coefficient_1 = np.array([[0.35, 0.18], [-0.11, 0.25]])

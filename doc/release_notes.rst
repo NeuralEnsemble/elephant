@@ -8,10 +8,13 @@ Unreleased
 Bug Fixes
 ---------
 - Corrected Wilson spectral matrix factorization used by spectral Granger
-  causality: the causal bracket is now applied to lag coefficients, the
-  initial and output factors use the zero-lag coefficient, and the innovation
-  covariance/transfer function use the matching normalization, including
-  the half-weighted Nyquist lag for even-length transforms. (#727)
+  causality: the initial and output factors now use the zero-lag coefficient
+  instead of the frequency-zero value, and the causal bracket handles the
+  lag-zero triangular part and the Nyquist lag of even-length transforms.
+  The spectral density is now multiplied by the sampling frequency before
+  factorization, so the innovation covariance has the correct scale for
+  ``fs != 1``, and the ``term_crit`` argument of
+  ``pairwise_spectral_granger`` is now passed to the factorization. (#727)
 
 Release 1.2.1
 =============
