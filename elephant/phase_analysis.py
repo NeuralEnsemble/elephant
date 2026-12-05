@@ -158,11 +158,16 @@ def spike_triggered_phase(hilbert_transform, spiketrains, interpolate):
         # Extract times for speed reasons
         times = hilbert_transform[phase_i].times
 
-        # Find index into signal for each spike
-        ind_at_spike = (
-            (spiketrain[sttimeind] - hilbert_transform[phase_i].t_start) /
-            hilbert_transform[phase_i].sampling_period). \
-            simplified.magnitude.astype(int)
+        # Find index into signal for each spike: the sample at or before it
+        x = ((spiketrain[sttimeind] - hilbert_transform[phase_i].t_start) /
+             hilbert_transform[phase_i].sampling_period).simplified.magnitude
+        ind_at_spike = x.astype(int)
+
+        # Closest sample to each spike, used without interpolation: the
+        # closer of samples i and i + 1
+        next_closer = (ind_at_spike + 1 - x < x - ind_at_spike) & \
+            (ind_at_spike + 1 < len(times))
+        ind_closest = ind_at_spike + next_closer
 
         # Append new list to the results for this spiketrain
         result_phases.append([])
@@ -196,12 +201,12 @@ def spike_triggered_phase(hilbert_transform, spiketrains, interpolate):
                         hilbert_transform[phase_i][ind_at_spike_j]) +
                     z * np.abs(hilbert_transform[phase_i][ind_at_spike_j + 1]))
             else:
-                p1 = np.angle(hilbert_transform[phase_i][ind_at_spike_j])
+                p1 = np.angle(hilbert_transform[phase_i][ind_closest[spike_i]])
                 result_phases[spiketrain_i].append(p1)
 
                 # Save amplitude
                 result_amps[spiketrain_i].append(
-                    np.abs(hilbert_transform[phase_i][ind_at_spike_j]))
+                    np.abs(hilbert_transform[phase_i][ind_closest[spike_i]]))
 
             # Save time
             result_times[spiketrain_i].append(spiketrain[sttimeind[spike_i]])
