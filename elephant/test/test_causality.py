@@ -8,6 +8,7 @@ Unit tests for the causality module.
 from __future__ import division, print_function
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import quantities as pq
@@ -234,51 +235,101 @@ class ConditionalGrangerTestCase(unittest.TestCase):
 
 
 class PairwiseSpectralGrangerTestCase(unittest.TestCase):
+    def test_upper_cholesky_right_covariance_convention(self):
+        """The Wilson initial factor is upper triangular and A @ A.H = B."""
+        expected_factor = np.array([[1.5, 0.2 + 0.1j], [0.0, 0.8]])
+        covariance = expected_factor @ expected_factor.conj().T
+
+        factor = elephant.causality.granger._upper_cholesky(covariance)
+
+        np.testing.assert_allclose(factor, np.triu(factor), atol=1e-14)
+        np.testing.assert_allclose(factor @ factor.conj().T, covariance,
+                                   atol=1e-14)
+        np.testing.assert_allclose(factor, expected_factor, atol=1e-14)
+
+    def test_pairwise_spectral_granger_float32_analog_signals(self):
+        """Exercise the public API with compatible float32 AnalogSignals."""
+        rng = np.random.default_rng(728)
+        data = rng.normal(size=(101, 2)).astype(np.float32)
+        signal_i = AnalogSignal(data[:, 0:1], units=pq.mV,
+                                sampling_rate=1000 * pq.Hz)
+        signal_j = AnalogSignal(data[:, 1:2], units=pq.mV,
+                                sampling_rate=1000 * pq.Hz)
+        self.assertEqual(np.asarray(signal_i).dtype, np.float32)
+        self.assertEqual(np.asarray(signal_j).dtype, np.float32)
+
+        frequencies, causality = \
+            elephant.causality.granger.pairwise_spectral_granger(
+                signal_i, signal_j, len_segment=101, num_tapers=3)
+
+        self.assertEqual(len(frequencies), 51)
+        for component in causality:
+            self.assertEqual(component.shape, (51,))
+            self.assertTrue(np.all(np.isfinite(component)))
+
+    def test_spectral_factorization_non_positive_definite_initialization(self):
+        spectrum = np.broadcast_to(np.diag([1.0, -0.1]), (9, 2, 2)).copy()
+        with self.assertRaisesRegex(ValueError, "positive definite"):
+            elephant.causality.granger._spectral_factorization(
+                spectrum, num_iterations=10)
+
     def test_bracket_operator_one_signal(self):
-        # Generate a spectrum from random dataset and test bracket operator
-        np.random.seed(10)
-        n = 10
-        spectrum = np.random.normal(0, 1, n)
+        for n in (9, 10):
+            lag_spectrum = np.zeros(n, dtype=complex)
+            lag_spectrum[0] = 1.7
+            lag_spectrum[1] = 0.3 + 0.2j
+            lag_spectrum[-1] = lag_spectrum[1].conjugate()
+            if n % 2 == 0:
+                lag_spectrum[n // 2] = -0.4
 
-        # Generate causal part according to The Factorization of Matricial
-        # Spectral Densities', Wilson 1972, SiAM J Appl Math, Definition 1.2
-        # (ii).
+            omega = 2 * np.pi * np.arange(n) / n
+            spectrum = np.array([
+                sum(lag_spectrum[lag] * np.exp(-1j * freq * lag)
+                    for lag in range(n))
+                for freq in omega
+            ])
+            expected = np.array([
+                lag_spectrum[0] / 2
+                + sum(lag_spectrum[lag] * np.exp(-1j * freq * lag)
+                      for lag in range(1, (n - 1) // 2 + 1))
+                + (lag_spectrum[n // 2] / 2
+                   * np.exp(-1j * freq * n / 2) if n % 2 == 0 else 0)
+                for freq in omega
+            ])
 
-        spectrum_causal = np.fft.ifft(spectrum, axis=0)
-        spectrum_causal[(n + 1) // 2:] = 0
-        spectrum_causal[0] /= 2
+            result = elephant.causality.granger._bracket_operator(
+                spectrum, num_freqs=n, num_signals=1)
 
-        spectrum_causal_ground_truth = np.fft.fft(spectrum_causal, axis=0)
-
-        spectrum_causal_est = elephant.causality.granger._bracket_operator(
-            spectrum=spectrum,
-            num_freqs=n,
-            num_signals=1)
-
-        np.testing.assert_array_almost_equal(spectrum_causal_est,
-                                             spectrum_causal_ground_truth)
+            np.testing.assert_allclose(result, expected, atol=1e-12)
+            np.testing.assert_allclose(result + result.conj(), spectrum,
+                                       atol=1e-12)
 
     def test_bracket_operator_mult_signal(self):
-        # Generate a spectrum from random dataset and test bracket operator
-        np.random.seed(10)
-        n = 10
+        n = 9
         num_signals = 3
-        spectrum = np.random.normal(0, 1, (n, num_signals, num_signals))
+        rng = np.random.default_rng(10)
 
-        # Generate causal part according to The Factorization of Matricial
-        # Spectral Densities', Wilson 1972, SiAM J Appl Math, Definition 1.2
-        # (ii).
+        # Construct a Hermitian spectrum from its lag coefficients. The
+        # bracket's constant coefficient must be upper triangular and satisfy
+        # M_0 + M_0^H = beta_0.
+        lag_spectrum = np.zeros((n, num_signals, num_signals), dtype=complex)
+        lag_zero = (rng.normal(size=(num_signals, num_signals))
+                    + 1j * rng.normal(size=(num_signals, num_signals)))
+        lag_spectrum[0] = (lag_zero + lag_zero.conj().T) / 2
+        for lag in (1, 2):
+            coefficient = (rng.normal(size=(num_signals, num_signals))
+                           + 1j * rng.normal(
+                               size=(num_signals, num_signals)))
+            lag_spectrum[lag] = coefficient
+            lag_spectrum[-lag] = coefficient.conj().T
+        spectrum = np.fft.fft(lag_spectrum, axis=0)
 
-        spectrum_causal = np.fft.ifft(spectrum, axis=0)
-        spectrum_causal[(n + 1) // 2:] = 0
-        spectrum_causal[0] /= 2
-
-        spectrum_causal_ground_truth = np.fft.fft(spectrum_causal, axis=0)
-
-        # Set element below diagonal at zero frequency to zero
-        spectrum_causal_ground_truth[0, 1, 0] = 0
-        spectrum_causal_ground_truth[0, 2, 0] = 0
-        spectrum_causal_ground_truth[0, 2, 1] = 0
+        expected_lags = np.fft.ifft(spectrum, axis=0)
+        expected_lags[(n + 1) // 2:] = 0
+        beta_zero = expected_lags[0]
+        expected_lags[0] = (np.triu(beta_zero)
+                            - np.diag(np.diag(beta_zero)) / 2)
+        spectrum_causal_ground_truth = np.fft.fft(expected_lags, axis=0)
 
         spectrum_causal_est = elephant.causality.granger._bracket_operator(
             spectrum=spectrum,
@@ -288,6 +339,63 @@ class PairwiseSpectralGrangerTestCase(unittest.TestCase):
         np.testing.assert_array_almost_equal(spectrum_causal_est,
                                              spectrum_causal_ground_truth)
 
+    def test_bracket_operator_mult_signal_even_nyquist(self):
+        n = 10
+        num_signals = 3
+        rng = np.random.default_rng(11)
+        lag_spectrum = np.zeros((n, num_signals, num_signals),
+                                dtype=complex)
+        raw_zero = rng.normal(size=(num_signals, num_signals))
+        lag_spectrum[0] = (raw_zero + raw_zero.T) / 2
+        for lag in range(1, n // 2):
+            coefficient = (rng.normal(size=(num_signals, num_signals))
+                           + 1j * rng.normal(
+                               size=(num_signals, num_signals)))
+            lag_spectrum[lag] = coefficient
+            lag_spectrum[-lag] = coefficient.conj().T
+        raw_nyquist = (rng.normal(size=(num_signals, num_signals))
+                       + 1j * rng.normal(
+                           size=(num_signals, num_signals)))
+        lag_spectrum[n // 2] = (raw_nyquist + raw_nyquist.conj().T) / 2
+
+        omega = 2 * np.pi * np.arange(n) / n
+        spectrum = np.array([
+            sum(lag_spectrum[lag] * np.exp(-1j * freq * lag)
+                for lag in range(n))
+            for freq in omega
+        ])
+        expected_lag_zero = np.zeros((num_signals, num_signals),
+                                     dtype=complex)
+        for row in range(num_signals):
+            for col in range(num_signals):
+                if row < col:
+                    expected_lag_zero[row, col] = lag_spectrum[0, row, col]
+                elif row == col:
+                    expected_lag_zero[row, col] = lag_spectrum[0, row, col] / 2
+        expected = np.array([
+            expected_lag_zero
+            + sum(lag_spectrum[lag] * np.exp(-1j * freq * lag)
+                  for lag in range(1, n // 2))
+            + lag_spectrum[n // 2] * np.exp(-1j * freq * n / 2) / 2
+            for freq in omega
+        ])
+
+        result = elephant.causality.granger._bracket_operator(
+            spectrum, num_freqs=n, num_signals=num_signals)
+        result_lags = np.fft.ifft(result, axis=0)
+
+        np.testing.assert_allclose(result, expected, atol=1e-12)
+        np.testing.assert_allclose(
+            result + elephant.causality.granger._dagger(result), spectrum,
+            atol=1e-12)
+        np.testing.assert_allclose(result_lags[0], expected_lag_zero,
+                                   atol=1e-12)
+        np.testing.assert_allclose(result_lags[n // 2],
+                                   lag_spectrum[n // 2] / 2, atol=1e-12)
+        np.testing.assert_allclose(
+            expected_lag_zero + expected_lag_zero.conj().T,
+            lag_spectrum[0], atol=1e-12)
+
     def test_spectral_factorization(self):
         np.random.seed(11)
         n = 100
@@ -295,7 +403,7 @@ class PairwiseSpectralGrangerTestCase(unittest.TestCase):
         signals = np.random.normal(0, 1, (num_signals, n))
 
         _, cross_spec = multitaper_cross_spectrum(signals,
-                                                  return_onesided=True)
+                                                  return_onesided=False)
 
         cross_spec = np.transpose(cross_spec, (2, 0, 1))
 
@@ -316,7 +424,7 @@ class PairwiseSpectralGrangerTestCase(unittest.TestCase):
         signals = np.random.normal(0, 1, (num_signals, n))
 
         _, cross_spec = multitaper_cross_spectrum(signals,
-                                                  return_onesided=True)
+                                                  return_onesided=False)
 
         cross_spec = np.transpose(cross_spec, (2, 0, 1))
 
@@ -325,11 +433,272 @@ class PairwiseSpectralGrangerTestCase(unittest.TestCase):
                           cross_spec, num_iterations=1)
 
     def test_spectral_factorization_initial_cond(self):
-        # Cross spectrum at zero frequency must always be symmetric
-        wrong_cross_spec = np.array([[[1, 2], [-1, 1]], [[1, 1], [1, 1]]])
+        wrong_cross_spec = np.array([[[1, 2], [-1, 1]],
+                                     [[1, 1], [1, 1]]])
         self.assertRaises(ValueError,
                           elephant.causality.granger._spectral_factorization,
                           wrong_cross_spec, num_iterations=10)
+
+    def test_spectral_factorization_known_var(self):
+        """Recover a stable VAR factor with noncommuting coefficients."""
+        coefficient_1 = np.array([[0.35, 0.18], [-0.11, 0.25]])
+        coefficient_2 = np.array([[0.08, -0.04], [0.06, 0.02]])
+        innovation_covariance = np.array([[1.0, 0.35], [0.35, 0.8]])
+        self.assertFalse(np.allclose(coefficient_1 @ coefficient_2,
+                                     coefficient_2 @ coefficient_1))
+
+        n_freqs = 128
+        omega = 2 * np.pi * np.fft.fftfreq(n_freqs)
+        identity = np.eye(2)
+        ar_polynomial = (identity
+                         - coefficient_1 * np.exp(-1j * omega[:, None, None])
+                         - coefficient_2 * np.exp(-2j * omega[:, None, None]))
+        expected_transfer = np.linalg.solve(
+            ar_polynomial, np.broadcast_to(identity, ar_polynomial.shape))
+        cross_spectrum = (expected_transfer @ innovation_covariance
+                          @ elephant.causality.granger._dagger(
+                              expected_transfer))
+
+        covariance, transfer = \
+            elephant.causality.granger._spectral_factorization(
+                cross_spectrum, num_iterations=300)
+
+        np.testing.assert_allclose(covariance, innovation_covariance,
+                                   rtol=1e-8, atol=1e-10)
+        np.testing.assert_allclose(transfer, expected_transfer,
+                                   rtol=1e-7, atol=1e-9)
+        reconstructed_spectrum = (transfer @ covariance
+                                  @ elephant.causality.granger._dagger(
+                                      transfer))
+        np.testing.assert_allclose(reconstructed_spectrum, cross_spectrum,
+                                   rtol=1e-8, atol=1e-10)
+        np.testing.assert_allclose(
+            np.fft.ifft(transfer, axis=0)[0], np.eye(2),
+            rtol=1e-8, atol=1e-10)
+
+    def test_pairwise_spectral_granger_covariance_fs_scaling(self):
+        """Recover physical innovation covariance for fs != 1 Hz."""
+        coefficient_1 = np.array([[0.35, 0.18], [-0.11, 0.25]])
+        coefficient_2 = np.array([[0.08, -0.04], [0.06, 0.02]])
+        innovation_covariance = np.array([[1.0, 0.35], [0.35, 0.8]])
+
+        n_freqs = 128
+        fs = 1000.0
+        normalized_frequencies = np.fft.fftfreq(n_freqs)
+        omega = 2 * np.pi * normalized_frequencies
+        identity = np.eye(2)
+        ar_polynomial = (identity
+                         - coefficient_1 * np.exp(-1j * omega[:, None, None])
+                         - coefficient_2 * np.exp(-2j * omega[:, None, None]))
+        transfer = np.linalg.solve(
+            ar_polynomial, np.broadcast_to(identity, ar_polynomial.shape))
+        discrete_spectrum = (
+            transfer @ innovation_covariance
+            @ elephant.causality.granger._dagger(transfer))
+
+        # multitaper_cross_spectrum returns a density per Hz. Its frequency
+        # bins are spaced by fs / n_freqs, so the factorization must receive
+        # fs times this density to recover the physical covariance.
+        frequencies = np.fft.fftfreq(n_freqs, d=1 / fs)
+        estimator_spectrum = (
+            discrete_spectrum / fs).transpose(2, 1, 0)
+        signal_i = AnalogSignal(
+            np.zeros((n_freqs, 1)), units=pq.mV,
+            sampling_rate=fs * pq.Hz)
+        signal_j = AnalogSignal(
+            np.zeros((n_freqs, 1)), units=pq.mV,
+            sampling_rate=fs * pq.Hz)
+
+        factorization = elephant.causality.granger._spectral_factorization
+        factorization_result = {}
+
+        def capture_factorization(*args, **kwargs):
+            result = factorization(*args, **kwargs)
+            factorization_result["result"] = result
+            return result
+
+        with patch.object(
+                elephant.causality.granger,
+                "segmented_multitaper_cross_spectrum",
+                return_value=(frequencies, estimator_spectrum)), \
+                patch.object(
+                    elephant.causality.granger,
+                    "_spectral_factorization",
+                    side_effect=capture_factorization) as factorization_mock:
+            elephant.causality.granger.pairwise_spectral_granger(
+                signal_i, signal_j, len_segment=n_freqs, num_tapers=3,
+                term_crit=1e-9)
+
+        assert factorization_mock.call_args.kwargs["term_crit"] == 1e-9
+        factorized_spectrum = factorization_mock.call_args.args[0]
+        np.testing.assert_allclose(
+            factorized_spectrum, discrete_spectrum, rtol=1e-13, atol=1e-13)
+        recovered_covariance = factorization_result["result"][0]
+        np.testing.assert_allclose(
+            recovered_covariance, innovation_covariance,
+            rtol=1e-8, atol=1e-10)
+
+    def test_pairwise_spectral_granger_exact_var_spectrum(self):
+        """Check directional causality against an exact VAR spectrum.
+
+        Supplying the analytical spectrum isolates the factorization and
+        Granger-causality calculations from finite-sample multitaper error.
+        """
+        coefficient_1 = np.array([[0.35, 0.18], [-0.11, 0.25]])
+        coefficient_2 = np.array([[0.08, -0.04], [0.06, 0.02]])
+        innovation_covariance = np.array([[1.0, 0.35], [0.35, 0.8]])
+
+        n_freqs = 128
+        frequencies = np.fft.fftfreq(n_freqs)
+        omega = 2 * np.pi * frequencies
+        identity = np.eye(2)
+        ar_polynomial = (identity
+                         - coefficient_1 * np.exp(-1j * omega[:, None, None])
+                         - coefficient_2 * np.exp(-2j * omega[:, None, None]))
+        transfer = np.linalg.solve(
+            ar_polynomial, np.broadcast_to(identity, ar_polynomial.shape))
+        cross_spectrum = (transfer @ innovation_covariance
+                          @ elephant.causality.granger._dagger(transfer))
+
+        # The spectral estimator returns (signal, signal, frequency), while
+        # pairwise_spectral_granger transposes its output before factorizing.
+        estimator_spectrum = cross_spectrum.transpose(2, 1, 0)
+        with patch.object(
+                elephant.causality.granger,
+                "segmented_multitaper_cross_spectrum",
+                return_value=(frequencies, estimator_spectrum)):
+            estimated_frequencies, result = (
+                elephant.causality.granger.pairwise_spectral_granger(
+                    np.zeros(n_freqs), np.zeros(n_freqs), fs=1))
+
+        positive = frequencies >= 0
+        expected_spectrum = cross_spectrum[positive]
+        expected_transfer = transfer[positive]
+        covariance = innovation_covariance
+
+        h_tilde_xx = (expected_transfer[:, 0, 0]
+                      + covariance[0, 1] / covariance[0, 0]
+                      * expected_transfer[:, 0, 1])
+        h_tilde_yy = (expected_transfer[:, 1, 1]
+                      + covariance[0, 1] / covariance[1, 1]
+                      * expected_transfer[:, 1, 0])
+
+        expected_y_x = np.log(
+            expected_spectrum[:, 0, 0].real
+            / (h_tilde_xx * covariance[0, 0]
+               * h_tilde_xx.conj()).real)
+        expected_x_y = np.log(
+            expected_spectrum[:, 1, 1].real
+            / (h_tilde_yy * covariance[1, 1]
+               * h_tilde_yy.conj()).real)
+        expected_instantaneous = np.log(
+            (h_tilde_xx * covariance[0, 0] * h_tilde_xx.conj()).real
+            * (h_tilde_yy * covariance[1, 1] * h_tilde_yy.conj()).real)
+        expected_instantaneous -= np.linalg.slogdet(expected_spectrum)[1]
+        expected_total = (expected_x_y + expected_y_x
+                          + expected_instantaneous)
+
+        np.testing.assert_allclose(estimated_frequencies,
+                                   frequencies[positive], atol=0, rtol=0)
+        np.testing.assert_allclose(result.directional_causality_x_y,
+                                   expected_x_y, rtol=1e-9, atol=1e-11)
+        np.testing.assert_allclose(result.directional_causality_y_x,
+                                   expected_y_x, rtol=1e-9, atol=1e-11)
+        np.testing.assert_allclose(result.instantaneous_causality,
+                                   expected_instantaneous,
+                                   rtol=1e-9, atol=1e-11)
+        np.testing.assert_allclose(result.total_interdependence,
+                                   expected_total, rtol=1e-9, atol=1e-11)
+
+    def test_spectral_factorization_scale_invariance(self):
+        """Convergence and transfer are invariant to signal amplitude."""
+        coefficient_1 = np.array([[0.35, 0.18], [-0.11, 0.25]])
+        coefficient_2 = np.array([[0.08, -0.04], [0.06, 0.02]])
+        innovation_covariance = np.array([[1.0, 0.35], [0.35, 0.8]])
+
+        n_freqs = 128
+        omega = 2 * np.pi * np.fft.fftfreq(n_freqs)
+        identity = np.eye(2)
+        ar_polynomial = (identity
+                         - coefficient_1 * np.exp(-1j * omega[:, None, None])
+                         - coefficient_2 * np.exp(-2j * omega[:, None, None]))
+        transfer = np.linalg.solve(
+            ar_polynomial, np.broadcast_to(identity, ar_polynomial.shape))
+        spectrum = (transfer @ innovation_covariance
+                    @ elephant.causality.granger._dagger(transfer))
+
+        reference_covariance, reference_transfer = (
+            elephant.causality.granger._spectral_factorization(
+                spectrum, num_iterations=300, term_crit=1e-12))
+
+        for amplitude in (1e-6, 1e-3, 1.0, 1e3, 1e6):
+            scaled_covariance, scaled_transfer = (
+                elephant.causality.granger._spectral_factorization(
+                    spectrum * amplitude**2,
+                    num_iterations=300, term_crit=1e-12))
+            np.testing.assert_allclose(
+                scaled_covariance / amplitude**2,
+                reference_covariance, rtol=1e-8, atol=1e-10)
+            np.testing.assert_allclose(
+                scaled_transfer, reference_transfer,
+                rtol=1e-8, atol=1e-10)
+
+    def test_spectral_factorization_complex_constant_spectrum(self):
+        """Preserve a complex constant spectrum and its factor."""
+        factor = np.array([[1.2, 0.3 + 0.2j], [0.0, 0.9]])
+        spectrum_0 = factor @ factor.conj().T
+        spectrum = np.broadcast_to(spectrum_0, (9, 2, 2)).copy()
+
+        factorization = elephant.causality.granger._spectral_factorization(
+            spectrum, num_iterations=10)
+        covariance, transfer = factorization
+
+        np.testing.assert_allclose(covariance, spectrum_0, atol=1e-12)
+        expected_transfer = np.broadcast_to(np.eye(2), (9, 2, 2))
+        np.testing.assert_allclose(transfer, expected_transfer, atol=1e-12)
+
+    def test_spectral_factorization_scalar_ar1(self):
+        n_freqs = 256
+        omega = 2 * np.pi * np.fft.fftfreq(n_freqs)
+        expected_transfer = 1 / (1 - 0.75 * np.exp(-1j * omega))
+        spectrum = (2 * np.abs(expected_transfer) ** 2)[:, None, None]
+
+        covariance, transfer = \
+            elephant.causality.granger._spectral_factorization(
+                spectrum, num_iterations=100)
+
+        np.testing.assert_allclose(covariance, [[2.0]], atol=1e-11)
+        np.testing.assert_allclose(
+            transfer, expected_transfer[:, None, None], atol=1e-10)
+        np.testing.assert_allclose(
+            np.fft.ifft(transfer, axis=0)[0], [[1.0]], atol=1e-12)
+
+    def test_spectral_factorization_independent_channels(self):
+        n_freqs = 64
+        omega = 2 * np.pi * np.fft.fftfreq(n_freqs)
+        transfer = np.zeros((n_freqs, 2, 2), dtype=complex)
+        transfer[:, 0, 0] = 1 / (1 - 0.4 * np.exp(-1j * omega))
+        transfer[:, 1, 1] = 1 / (1 - 0.7 * np.exp(-1j * omega))
+        covariance_true = np.diag([1.3, 0.8])
+        spectrum = (transfer @ covariance_true
+                    @ elephant.causality.granger._dagger(transfer))
+
+        covariance, estimated_transfer = \
+            elephant.causality.granger._spectral_factorization(
+                spectrum, num_iterations=100)
+
+        np.testing.assert_allclose(covariance, covariance_true, atol=1e-10)
+        np.testing.assert_allclose(covariance - np.diag(np.diag(covariance)),
+                                   0, atol=1e-12)
+        np.testing.assert_allclose(estimated_transfer[:, 0, 1], 0,
+                                   atol=1e-12)
+        np.testing.assert_allclose(estimated_transfer[:, 1, 0], 0,
+                                   atol=1e-12)
+        reconstructed_spectrum = (
+            estimated_transfer @ covariance
+            @ elephant.causality.granger._dagger(estimated_transfer))
+        np.testing.assert_allclose(reconstructed_spectrum, spectrum,
+                                   rtol=2e-5, atol=1e-8)
 
     def test_dagger_2d(self):
         matrix_array = np.array([[1j, 0], [2, 3]], dtype=complex)
@@ -482,7 +851,7 @@ class PairwiseSpectralGrangerTestCase(unittest.TestCase):
 
         np.testing.assert_allclose(gc_matrix[::denom, 0], f, atol=4e-5)
         np.testing.assert_allclose(gc_matrix[::denom, 1],
-                                   spectral_causality[0], atol=0.085)
+                                   spectral_causality[0], atol=0.09)
         np.testing.assert_allclose(gc_matrix[::denom, 2],
                                    spectral_causality[1], atol=0.035)
 

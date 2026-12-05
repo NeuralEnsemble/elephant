@@ -88,7 +88,8 @@ import numpy as np
 import quantities as pq
 import neo
 from neo.core import AnalogSignal
-from elephant.spectral import segmented_multitaper_cross_spectrum, multitaper_psd
+from elephant.spectral import (segmented_multitaper_cross_spectrum,
+                               multitaper_psd)
 
 
 __all__ = (
@@ -391,30 +392,36 @@ def _bracket_operator(spectrum, num_freqs, num_signals):
     num_freqs : int
         Number of frequencies
     num_signals : int
-        Number of time series
+        Retained for backward compatibility; the array dimensionality is
+        used to distinguish scalar from multivariate spectra.
 
     Returns
     -------
     causal_part : np.ndarray
-        Causal part of cross-spectrum of multivariate time series
+        Wilson bracket of `spectrum`.
     """
     # Get coefficients from spectrum
     causal_part = np.fft.ifft(spectrum, axis=0)
 
-    # Throw away acausal part
-    causal_part[(num_freqs + 1) // 2:] = 0
+    # The Nyquist lag is self-conjugate for even lengths and is shared
+    # equally by the causal and anti-causal parts.
+    # Keep causal lags; split the Nyquist lag for even lengths.
+    if num_freqs % 2 == 0:
+        causal_part[num_freqs // 2] /= 2
+        causal_part[num_freqs // 2 + 1:] = 0
+    else:
+        causal_part[(num_freqs + 1) // 2:] = 0
 
-    # Treat coefficient belonging to 0
-    causal_part[0] /= 2
+    # Apply Wilson's triangular constraint to the lag-zero coefficient.
+    if causal_part.ndim == 1:
+        causal_part[0] /= 2
+    else:
+        lag_zero = causal_part[0]
+        causal_part[0] = (np.triu(lag_zero)
+                          - np.diag(np.diag(lag_zero)) / 2)
 
     # Back-transformation
     causal_part = np.fft.fft(causal_part, axis=0)
-
-    # Adjust zero frequency part to ensure convergence by setting entries
-    # below diagonal to zero at zero-frequency
-    if num_signals > 1:
-        indices = np.tril_indices(num_signals, k=-1)
-        causal_part[0, indices[0], indices[1]] = 0
 
     return causal_part
 
@@ -444,30 +451,49 @@ def _dagger(matrix_array):
     return matrix_array_dagger
 
 
+def _upper_cholesky(matrix):
+    r"""Return an upper-triangular ``A`` such that ``matrix = A @ A.H``.
+
+    ``numpy.linalg.cholesky`` returns a lower-triangular ``L`` satisfying
+    ``matrix = L @ L.H``. Simply transposing ``L`` would instead give
+    ``matrix = A.H @ A``. To obtain the required right-sided factor, reverse
+    the ordering of rows and columns before the Cholesky decomposition and
+    reverse the resulting factor in both dimensions. With the reversal
+    permutation ``P`` this gives ``A = P @ chol(P @ matrix @ P) @ P`` and
+    therefore ``A @ A.H = matrix``.
+
+    This convention is used by Wilson's iteration, whose zero-lag spectral
+    factor is upper triangular and whose innovation covariance is
+    ``A @ A.H``.
+    """
+    reversed_lower = np.linalg.cholesky(matrix[::-1, ::-1])
+    return reversed_lower[::-1, ::-1]
+
+
 def _spectral_factorization(cross_spectrum, num_iterations, term_crit=1e-12):
     r"""
-    Determine the spectral matrix factorization of the cross-spectrum
-    (denoted by S) of multiple time series:
+    Determine the spectral matrix factorization of a two-sided cross-spectrum
+    (denoted by S), ordered as by `np.fft.fftfreq`:
         S = H \Sigma H^{\dagger}
     Here, \Sigma is the covariance matrix, H the transfer function.
     We follow the algorithm outlined in 'The Factorization of Matricial
     Spectral Densities', Wilson 1972, SiAM J Appl Math.
-    The algorithm iteratively calculates approximations for the spectral
-    factorization and terminates if either the maximum number of iterations is
-    reached or the difference between the cross spectrum and the approximate
-    cross spectrum calculated from the covariance matrix and transfer function
-    is sufficiently small.
+    The algorithm iteratively estimates the factorization until the change in
+    successive estimates is below `term_crit` or the iteration limit is
+    reached.
 
     Parameters
     ----------
     cross_spectrum : np.ndarray
-        Cross spectrum to be decomposed in covariance matrix and transfer
-        function
+        Two-sided cross spectrum in the discrete-frequency convention
+        (signal squared), to be decomposed into a covariance matrix and
+        transfer function. A density expressed per Hz must be multiplied
+        by the sampling frequency before calling this function.
     num_iterations : int
         Maximal number of iterations of iterative algorithm
     term_crit : float, optional
-        Termination criterion for iteration step in spectral matrix
-        factorization
+        Relative change between successive spectral factor estimates below
+        which the iteration stops.
         Default: 1e-12
 
     Returns
@@ -476,8 +502,14 @@ def _spectral_factorization(cross_spectrum, num_iterations, term_crit=1e-12):
         Covariance matrix of spectral factorization
     transfer_function : np.ndarray
         Transfer function of spectral factorization
+
+    Raises
+    ------
+    ValueError
+        If the zero-lag covariance estimate is not positive definite.
+    Exception
+        If the iteration does not converge within `num_iterations`.
     """
-    # spectral_density_function = np.fft.ifft(cross_spectrum, axis=0)
     spectral_density_function = np.copy(cross_spectrum)
 
     # Resolve dimensions
@@ -490,21 +522,19 @@ def _spectral_factorization(cross_spectrum, num_iterations, term_crit=1e-12):
                              dtype='complex128')
 
     # Estimate initial conditions
+    lag_zero_spectrum = np.fft.ifft(spectral_density_function, axis=0)[0]
     try:
-        initial_cond = np.linalg.cholesky(cross_spectrum[0].real)
+        initial_cond = _upper_cholesky(lag_zero_spectrum)
     except np.linalg.LinAlgError:
-        raise ValueError('Could not calculate Cholesky decomposition of real'
-                         + ' part of zero frequency estimate of cross-spectrum'
-                         + '. This might suggest a problem with the input')
+        raise ValueError("The zero-lag covariance estimate must be positive "
+                         "definite.")
 
     factorization += initial_cond
 
     converged = False
     # Iteration for calculating spectral factorization
     for i in range(num_iterations):
-
         factorization_old = np.copy(factorization)
-
         # Implementation of Eq. 3.1 from "The Factorization of Matricial
         # Spectral Densities", Wilson 1972, SiAM J Appl Math
         X = np.linalg.solve(factorization,
@@ -517,10 +547,12 @@ def _spectral_factorization(cross_spectrum, num_iterations, term_crit=1e-12):
         factorization = np.matmul(factorization, Y)
 
         diff = factorization - factorization_old
-        error = np.max(np.abs(diff))
+        scale = max(np.max(np.abs(factorization)),
+                    np.finfo(float).tiny)
+        error = np.max(np.abs(diff)) / scale
         if error < term_crit:
             print(f'Spectral factorization converged after {i} steps')
-            converged=True
+            converged = True
             break
 
     if not converged:
@@ -530,11 +562,14 @@ def _spectral_factorization(cross_spectrum, num_iterations, term_crit=1e-12):
                         + " in the termination criterion, currently "
                         + f"{term_crit}")
 
-    cov_matrix = np.matmul(factorization[0],
-                           _dagger(factorization[0]))
+    # Get the zero-lag coefficient from the inverse FFT.
+    factor_lag0 = np.fft.ifft(factorization, axis=0)[0]
+    cov_matrix = np.matmul(factor_lag0, _dagger(factor_lag0))
 
-    transfer_function = np.matmul(factorization,
-                                  np.linalg.inv(factorization[0]))
+    # Right-solve without explicitly computing the inverse:
+    # (A @ A0^-1).T = solve(A0.T, A.T).
+    transfer_function = np.linalg.solve(
+        factor_lag0.T, factorization.transpose(0, 2, 1)).transpose(0, 2, 1)
 
     return cov_matrix, transfer_function
 
@@ -854,8 +889,7 @@ def pairwise_spectral_granger(signal_i, signal_j, fs=1, nw=4, num_tapers=None,
         Number of iterations for algorithm to estimate spectral factorization.
         Default: 300
     term_crit : float, optional
-        Termination criterion for iteration step in spectral matrix
-        factorization.
+        Relative termination criterion for the spectral matrix factorization.
         Default: 1e-12
 
     Returns
@@ -907,8 +941,21 @@ def pairwise_spectral_granger(signal_i, signal_j, fs=1, nw=4, num_tapers=None,
     # Move frequencies to first axis - Needed for _spectral_factorization
     S = np.transpose(S, axes=(2, 0, 1))
 
-    # Decompose cross spectrum into covariance and transfer function
-    C, H = _spectral_factorization(S, num_iterations=num_iterations)
+    # Convert the spectral density (signal**2 / Hz) to the discrete-
+    # frequency convention (signal**2). The inverse FFT then integrates
+    # over frequency bins and returns the physical zero-lag covariance.
+    if hasattr(signals, "sampling_rate"):
+        sampling_frequency = signals.sampling_rate.rescale("Hz").magnitude
+    elif isinstance(fs, pq.Quantity):
+        sampling_frequency = fs.rescale("Hz").magnitude
+    else:
+        sampling_frequency = fs
+    S = S * sampling_frequency
+
+    # Decompose the discrete-frequency spectrum into covariance and
+    # transfer function.
+    C, H = _spectral_factorization(
+        S, num_iterations=num_iterations, term_crit=term_crit)
 
     # Take positive frequencies
     mask = (freqs >= 0)
