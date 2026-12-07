@@ -111,17 +111,38 @@ class SpikeTriggeredPhaseTestCase(unittest.TestCase):
             self.st1,
             interpolate=False)
 
+        # Without interpolation, each spike gets the closest sample: sample
+        # 100 for the spikes at 100.0 to 100.3 ms, sample 101 for those at
+        # 100.9 and 101.0 ms
         self.assertEqual(phases_noint[0][0], phases_noint[0][1])
         self.assertEqual(phases_noint[0][1], phases_noint[0][2])
         self.assertEqual(phases_noint[0][2], phases_noint[0][3])
-        self.assertEqual(phases_noint[0][3], phases_noint[0][4])
-        self.assertNotEqual(phases_noint[0][4], phases_noint[0][5])
+        self.assertNotEqual(phases_noint[0][3], phases_noint[0][4])
+        self.assertEqual(phases_noint[0][4], phases_noint[0][5])
 
         # Verify that when using interpolation and the spike sits on the sample
         # of the Hilbert transform, this is the same result as when not using
-        # interpolation with a spike slightly to the right
+        # interpolation with a spike close to that sample
         self.assertEqual(phases_noint[0][2], phases_int[0][0])
-        self.assertEqual(phases_noint[0][4], phases_int[0][0])
+        self.assertEqual(phases_noint[0][4], phases_int[0][5])
+
+    def test_spikes_on_sample_times(self):
+        # Without interpolation, a spike exactly on a sample time gets that
+        # sample, also where (t - t_start) / sampling_period falls just
+        # below a whole number (e.g. 0.145 / 0.005 = 28.999999999999996).
+        n = 400
+        dt = 0.005
+        # Phase 2 pi k / n at sample k
+        signal = AnalogSignal(np.exp(2j * np.pi * np.arange(n) / n),
+                              units='dimensionless',
+                              sampling_period=dt * pq.s)
+        k = np.arange(n)
+        st = SpikeTrain(k * dt, units='s', t_stop=n * dt)
+        phases, _, _ = elephant.phase_analysis.spike_triggered_phase(
+            signal, st, interpolate=False)
+        assert_allclose(np.exp(1j * phases[0]), np.exp(2j * np.pi * k / n),
+                        atol=1e-10)
+
 
     def test_inconsistent_numbers_spiketrains_hilbert(self):
         self.assertRaises(
