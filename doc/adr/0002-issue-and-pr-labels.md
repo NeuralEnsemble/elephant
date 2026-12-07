@@ -5,34 +5,40 @@
 
 
 ## Options
-Status: `Keep` (unchanged), `Update` (new description), `Remove`, `New`.
+Status: `Keep` (unchanged), `Update` (new description), `Rename` (new name, and new description if given), `Remove`, `New`.
+Group: labels in the same group share one colour.
 
-| Label | Status | Current description | New description |
-| ----- | ------ | ------------------- | --------------- |
-| `bug` | Update | Indicates an unexpected problem or unintended behavior | Issue: something does not work as documented or expected |
-| `bugfix` | Update | Fix for an indentified bug. | PR: fixes a reported bug (link the issue) |
-| `enhancement` | Update | Editing an existing module, improving something | Improves an existing function or module (behaviour, API, usability) |
-| `new functionality` | Update | New modules, functions | Adds a new scientific method (new function or module) |
-| `optimization` | Update |  | Improves speed or memory use without changing results |
-| `breaking-changes` | Update |  | Changes public API or results; needs a release-notes entry |
-| `documentation` | Keep | Indicates a need for improvements or additions to documentation | |
-| `build` | Update | Travis, libraries, package versioning | Packaging, dependencies, versioning and CI configuration |
-| `maintenance` | Update |  | Refactoring, code style or cleanup without functional change |
-| `Neo related` | Update |  | Concerns Neo data structures or compatibility with Neo |
-| `provenance` | Update |  | Concerns provenance tracking of analyses |
-| `question` | Update |  | Usage question; consider the Elephant Support room on Matrix |
-| `duplicate` | Keep | Indicates similar issues, pull requests, or discussions | |
-| `wontfix` | Keep | Indicates that work won't continue on an issue, pull request, or discussion | |
-| `help wanted` | Keep | Indicates that a maintainer wants help on an issue or pull request | |
-| `build html` | Remove | This will trigger the upload of the docs html files as artifact in github actions | |
-| `needs-triage` | New |  | Issue: not yet looked at by a maintainer |
-| `needs-discussion` | New |  | Issue: idea or scope not agreed yet |
-| `ready-for-PR` | New |  | Issue: agreed by a maintainer, a PR may be opened |
-| `in-progress` | New |  | Issue: someone is working on it, see linked PR |
+| Label | Status | Group | Current description | New description |
+| ----- | ------ | ----- | ------------------- | --------------- |
+| `bug` | Update | Type | Indicates an unexpected problem or unintended behavior | Issue: something does not work as documented or expected |
+| `bugfix` -> `fix` | Rename | Type | Fix for an indentified bug. | PR: fixes a reported bug (link the issue) |
+| `enhancement` | Update | Type | Editing an existing module, improving something | Improves an existing function or module (behaviour, API, usability) |
+| `new functionality` | Update | Type | New modules, functions | Adds a new scientific method (new function or module) |
+| `optimization` | Update | Type |  | Improves speed or memory use without changing results |
+| `documentation` | Keep | Type | Indicates a need for improvements or additions to documentation | |
+| `maintenance` | Update | Type |  | Refactoring, code style or cleanup without functional change |
+| `question` | Update | Type |  | Usage question; consider the Elephant Support room on Matrix |
+| `breaking-changes` | Update | Impact |  | Changes public API or results; must be mentioned in the release notes |
+| `build` | Update | Infrastructure | Travis, libraries, package versioning | Packaging, dependencies and versioning |
+| `CI` | New | Infrastructure |  | Continuous integration: GitHub Actions workflows and CI configuration |
+| `Neo related` | Update | Topic |  | Concerns Neo data structures or compatibility with Neo |
+| `provenance` -> `provenance related` | Rename | Topic |  | Concerns provenance tracking of analyses |
+| `needs-triage` | New | Status |  | Issue: not yet looked at by a maintainer |
+| `needs-discussion` | New | Status |  | Issue: idea or scope not agreed yet |
+| `ready-for-PR` | New | Status |  | Issue: agreed by a maintainer, a PR may be opened |
+| `in-progress` | New | Status |  | Issue: someone is working on it, see linked PR |
+| `help wanted` | Keep | Status | Indicates that a maintainer wants help on an issue or pull request | |
+| `duplicate` | Keep | Resolution | Indicates similar issues, pull requests, or discussions | |
+| `wontfix` | Keep | Resolution | Indicates that work won't continue on an issue, pull request, or discussion | |
+| `build html` | Remove | | This will trigger the upload of the docs html files as artifact in github actions | |
 
 ## Decision
-Proposed
+Proposed: the label table above.
+- Labels in the same group share one colour; the colours are picked when the labels are changed.
+- The labels are changed on GitHub once the contributor guide pull request is accepted.
 
 ## Discussion
-- Also add `minor` / `major` labels for authoship scoping?
-- Any other suggestions
+- [ ] Also add `minor` / `major` labels for authorship scoping?
+	- Open; linked to the authorship criteria in ADR 3.
+- [x] Any other suggestions
+	- Decision: rename `bugfix` to `fix`, add a `CI` label (and take CI out of `build`), rename `provenance` to `provenance related`, give related labels one colour (see the table).
