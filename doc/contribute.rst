@@ -74,6 +74,16 @@ without an issue. Examples:
 * fixing broken links,
 * small corrections to docstrings (e.g., a wrong parameter name or type).
 
+The following changes are not trivial, even if the diff is small, and need an
+issue first:
+
+* optimizing an algorithm for speed or memory,
+* adding a new function, algorithm, or module,
+* extending existing functionality (e.g., a new parameter or option),
+* adding a new tutorial,
+* extending the unit tests (please explain in the issue what the new tests
+  cover and why they are needed).
+
 If you are unsure whether a change is trivial, it is not: please open an issue.
 
 
