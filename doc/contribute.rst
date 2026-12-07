@@ -478,8 +478,28 @@ box in the pull request template.
 Authors list: substantial contributions
 ---------------------------------------
 
-The :doc:`authors` page lists people who have made substantial contributions
-to Elephant. Maintainers will invite you to add yourself to the authors list.
+.. warning::
+
+    Have a look at this a bit more carefully cause of the legal stuff involved.
+    I'll remove this warning after review. -HAJ
+
+We welcome contributors who put substantial time and effort into Elephant.
+The :doc:`authors` page lists people who have made such contributions, and
+maintainers will invite you to add yourself to it. This is usually the case
+if you have, for example:
+
+* contributed a new function, class, or module that was merged into Elephant,
+* substantially extended or improved existing functionality (e.g., a new
+  method option, a major performance improvement, or a rewrite),
+* made sustained contributions over time, such as several merged bug fixes or
+  improvements to the documentation or tutorials across releases,
+* provided substantial scientific input, such as the method that a module
+  implements.
+
+The authors list is a form of recognition; it does not affect copyright.
+Every merged contribution is covered by Elephant's BSD-3-Clause license,
+whose copyright notice names all "Elephant authors and contributors",
+whether or not you are listed on the authors page.
 
 
 .. _get_in_touch:

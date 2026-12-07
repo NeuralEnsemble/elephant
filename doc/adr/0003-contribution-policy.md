@@ -37,16 +37,17 @@
 ### Before opening a PR
 - Open or link an issue first and wait for maintainer agreement.
 - Trivial changes are exempt, defined with examples: typos, broken links, small docstring fixes.
+- The guide also lists counter-examples that are not trivial even if small: algorithm optimizations, new functions/algorithms/modules, extensions to functionality, new tutorials, extensions to the unit tests.
 - At most 2 open PRs per non-maintainer contributor.
 
 ### PR requirements
 - PR template with required fields: linked issue, what/why, how it was tested, AI disclosure.
 - Checkboxes: issue approved by a maintainer (or trivial), fast CI passes, contributor can explain all changes.
+- Statement of originality (checkbox): the work is the contributor's own, or adapted from a source under a BSD-compatible license that is named in the code.
 - Fast CI must pass before a review is requested (not for first-time contributors, whose CI needs maintainer approval).
 - One topic per PR, "as large as necessary, as small as possible".
 
 ### After opening a PR
-- The guide states what we review and roughly how long it may take.
 - PRs not meeting the requirements may be closed without review; they can be reopened once they do.
 - Stale PRs: closed after 8 weeks without a response to a maintainer's question or change request.
 
@@ -59,28 +60,41 @@
 ### Other welcome contributions
 - Listed in the guide: bug reports, documentation, tutorials, testing PRs.
 
+### Repository files
+- `CONTRIBUTING.md` at the repo root (better visibility on GitHub); it only points to the guide on Read the Docs and states the "issue first" rule.
+- `doc/contribute.rst` remains the single source of the contributor guide.
+- `AGENTS.md` at the repo root: short instructions for AI coding agents that summarise the guide, modelled on [mne-python's](https://github.com/mne-tools/mne-python/blob/main/AGENTS.md); start simple and add rules as needed. The guide's AI section points to it.
+
+### Maintainer workflow (outside this repository)
+- Low-effort PRs are closed with copy-pastable saved replies, not automated replies.
+- The replies are kept in the elephant maintainers repo, which maintainers clean up separately; not part of this change.
+
 ## Rejected
 - `ai-fixable` label: would attract more bots.
 - Release-notes entry written by the contributor.
 - Reviews of PRs as a contribution, including counting them towards authorship.
 - Zenodo creators / citation authors process: out of scope.
+- Generating `CONTRIBUTING.md` from `doc/contribute.rst` (e.g. with pandoc): the full guide is too long for GitHub's Contributing tab.
 
 ## Discussion
-- Agent instructions in the repo: should we have an `AGENTS.md` and/or a `CLAUDE.md`?
-- Location of `CONTRIBUTING.md`: `.github/` or repo root?
-	- Neither location is shipped in the sdist or wheel.
-	- Note: this may change later, e.g. if the docs switch to a Sphinx build with Markdown sources, `CONTRIBUTING.md` could be used directly as the guide.
-- What should the saved replies / standard closing messages for low-effort PRs say?
-- Should the `doc/contribute.rst` list counter-examples of what is not trivial, even if the change is small?
-- Should `doc/contribute.rst` state the criteria for when maintainers invite you to the authors list, or leave it open-ended?
-	- Draft criteria, at least one of:
-		- contributed a new function, class, or module that was merged into Elephant;
-		- substantially extended or improved existing functionality (e.g. a new method option, a major performance improvement, or a rewrite);
-		- made sustained contributions over time, e.g. several merged bug fixes, documentation, or tutorial improvements across releases;
-		- provided substantial scientific input, e.g. the method that a module implements.
-- Should the opt-out sentence (`doc/contribute.rst`, "Release notes: all contributors") also cover the authors list?
-	- Currently: "If you do not want to be listed in the release notes, tick the corresponding box in the pull request template."
-	- Alternative: also cover the authors list (sentence and PR template checkbox).
-- Wording of the intro above the list in `doc/authors.rst`?
-	- Currently: "The following people have contributed code and/or ideas to the current version of Elephant...": does it need new wording now that maintainers invite people?
-- Any other suggestions
+- [ ] Should `doc/contribute.rst` state the criteria for when maintainers invite you to the authors list, or leave it open-ended?
+    - welcoming intro ("We welcome contributors who put substantial time and effort into Elephant.");
+    - example criteria (new function/class/module, substantial extension or improvement, sustained contributions, substantial scientific input);
+    - a paragraph separating authorship from copyright (the BSD-3-Clause notice names all "Elephant authors and contributors").
+	- To check: is separating authorship from copyright legally sound? Under BSD any small contribution could otherwise warrant authorship.
+    - Move to accepted after review
+- [ ] Should the guide state what we review and roughly how long a review may take?
+- [x] Agent instructions in the repo: should we have an `AGENTS.md` and/or a `CLAUDE.md`?
+	- Decision: a simple `AGENTS.md` for now, extended gradually; no `CLAUDE.md` (see Accepted, "Repository files").
+- [x] Location of `CONTRIBUTING.md`: `.github/` or repo root?
+	- Decision: repo root, as a short pointer to the guide on Read the Docs (see Accepted, "Repository files").
+- [x] What should the saved replies / standard closing messages for low-effort PRs say?
+	- Decision: copy-pastable replies in the elephant maintainers repo, handled separately by the maintainers (see Accepted, "Maintainer workflow").
+- [x] Should the `doc/contribute.rst` list counter-examples of what is not trivial, even if the change is small?
+	- Decision: yes (see Accepted, "Before opening a PR").
+- [x] Should the opt-out sentence (`doc/contribute.rst`, "Release notes: all contributors") also cover the authors list?
+	- Decision: no; the opt-out covers the release notes only. The authors list is by invitation, so it needs no opt-out checkbox.
+- [x] Wording of the intro above the list in `doc/authors.rst`?
+	- Decision: keep the current wording.
+- [x] Any other suggestions
+	- Statement of originality. Decision: a PR template checkbox plus a rule in the guide (see Accepted, "PR requirements").
