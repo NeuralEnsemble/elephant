@@ -119,6 +119,10 @@ and the following rules apply:
 
 Before submitting, go through the :ref:`self-review checklist <self_review_checklist>` yourself.
 
+If you use a coding agent, point it to the
+`AGENTS.md <https://github.com/NeuralEnsemble/elephant/blob/master/AGENTS.md>`_
+file in the repository root. It summarises these rules for AI agents.
+
 
 .. _set_up_an_environment:
 
