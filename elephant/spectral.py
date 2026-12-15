@@ -1224,7 +1224,8 @@ def welch_coherence(signal_i, signal_j, n_segments=8, len_segment=None,
     Raises
     ------
     ValueError
-        Same as in :func:`welch_psd`.
+        If two `neo.AnalogSignal` inputs have different sampling rates,
+        or for the same reasons as in :func:`welch_psd`.
 
     See Also
     --------
@@ -1294,6 +1295,10 @@ def welch_coherence(signal_i, signal_j, n_segments=8, len_segment=None,
     # the sampling frequency
     if hasattr(signal_i, 'sampling_rate'):
         params['fs'] = signal_i.sampling_rate.rescale('Hz').magnitude
+        if isinstance(signal_j, neo.AnalogSignal):
+            fs_j = signal_j.sampling_rate.rescale('Hz').magnitude
+            if not np.isclose(params['fs'], fs_j, rtol=1e-12, atol=0):
+                raise ValueError("Both signals must have equal sampling rates")
     else:
         params['fs'] = fs
 

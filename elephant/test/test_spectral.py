@@ -1087,6 +1087,21 @@ class WelchCohereTestCase(unittest.TestCase):
         self.assertRaises(ValueError, elephant.spectral.welch_coherence, x, y,
                           overlap=1.1)
 
+    def test_welch_coherence_sampling_rates(self):
+        """Compare physical sampling rates independently of their units."""
+        data = np.random.default_rng(42).normal(size=256)
+        x = AnalogSignal(data, sampling_rate=1000 * pq.Hz, units='mV')
+        y = AnalogSignal(data, sampling_rate=0.5 * pq.kHz, units='mV')
+        for first, second in ((x, y), (y, x)):
+            with self.assertRaisesRegex(ValueError, "sampling rates"):
+                elephant.spectral.welch_coherence(first, second)
+
+        y = AnalogSignal(data, sampling_rate=1 * pq.kHz, units='mV')
+        freqs, coherence, _ = elephant.spectral.welch_coherence(
+            x, y, len_segment=64)
+        self.assertEqual(freqs[-1], 500 * pq.Hz)
+        np.testing.assert_allclose(coherence, 1.0)
+
     def test_welch_cohere_warnings(self):
         # generate a dummy data
         x = AnalogSignal(np.zeros(5000), sampling_period=0.001 * pq.s,
