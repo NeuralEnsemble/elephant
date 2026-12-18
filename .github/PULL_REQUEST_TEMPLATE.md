@@ -16,7 +16,7 @@ https://elephant.readthedocs.io/en/latest/contribute.html -->
 ## Checklist
 - [ ] A maintainer agreed to the linked issue, or the change is trivial.
 - [ ] I went through the [self-review checklist](https://elephant.readthedocs.io/en/latest/contribute.html#self-review-checklist) in the contributor guide.
-- [ ] The fast CI passes.
+- [ ] I ran the Elephant test suite locally and/or will monitor the result of the automated CI testing once triggered by the PR.
 - [ ] I can explain all changes in this pull request.
 - [ ] This is my own work. Any code adapted from elsewhere is under a BSD-compatible license, and its source and license are named in a comment.
 - [ ] I do not want to be listed in the release notes. (Optional)
