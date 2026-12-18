@@ -13,6 +13,7 @@ Group: labels in the same group share one colour.
 | `bug` | Update | Type | Indicates an unexpected problem or unintended behavior | Issue: something does not work as documented or expected |
 | `bugfix` -> `fix` | Rename | Type | Fix for an indentified bug. | PR: fixes a reported bug (link the issue) |
 | `enhancement` | Update | Type | Editing an existing module, improving something | Improves an existing function or module (behaviour, API, usability) |
+| `feature request` | New | Type |  | Issue: request for a new feature or an improvement (Feature request / Enhancement template) |
 | `new functionality` | Update | Type | New modules, functions | Adds a new scientific method (new function or module) |
 | `optimization` | Update | Type |  | Improves speed or memory use without changing results |
 | `documentation` | Keep | Type | Indicates a need for improvements or additions to documentation | |

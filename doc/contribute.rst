@@ -52,14 +52,15 @@ Using the issue tracker
 
 If you find a bug in Elephant, please create a new ticket on the
 `issue tracker`_. Choose one of the available templates - "Bug report",
-"Feature request", or "Questions".
+"Feature request / Enhancement", or "Questions".
 Choose an issue title that is as specific as possible to the problem you've found, and
 in the description give as much information as you think is necessary to
 recreate the problem. The best way to do this is to create the shortest possible
 Python script that demonstrates the problem, and attach the file to the ticket.
 
-If you have an idea for an improvement to Elephant, create a ticket with type
-"enhancement".
+If you have an idea for a new feature or an improvement to Elephant, create a
+ticket with the "Feature request / Enhancement" template. Describe what should
+be implemented and why it makes sense.
 
 
 .. _trivial_changes:
