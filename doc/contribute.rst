@@ -37,7 +37,7 @@ A contribution to Elephant follows these steps:
    and talk to the maintainers.
 2. **Open an issue.** Describe the bug, feature, or improvement on the
    `issue tracker`_ (see :ref:`using_the_issue_tracker`) and wait until a
-   maintainer agrees to it.
+   maintainer agrees to it (marked by a label "ready-for-PR").
 3. **Open a pull request.** Once the issue is agreed on, implement the change
    (see :ref:`set_up_an_environment`) and open a pull request that links to
    the issue and meets the requirements in :ref:`submitting_a_pull_request`. If you use AI tools
