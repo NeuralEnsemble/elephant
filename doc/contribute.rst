@@ -96,7 +96,7 @@ Contributing to Elephant is not limited to code. The following contributions
 are equally welcome:
 
 * **Bug reports**: clear, reproducible reports on the `issue tracker`_.
-* **Documentation**: improvements to the user guide, the API reference.
+* **Documentation**: improvements to the documentation, the API reference.
 * **Tutorials**: new or improved examples showing how to use Elephant.
 * **Testing pull requests**: trying out open pull requests and reporting
   whether they work for you.
