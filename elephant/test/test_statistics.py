@@ -24,6 +24,15 @@ from elephant.test.test_trials import _create_trials_block
 from elephant.trials import TrialsFromBlock, TrialsFromLists
 
 
+class BandwidthTransformTestCase(unittest.TestCase):
+    def test_small_bandwidth_round_trip(self):
+        for width in (1e-18, 1e-10, 1.0, 120.0):
+            with self.subTest(width=width):
+                transformed = statistics.ilogexp(width)
+                np.testing.assert_allclose(statistics.logexp(transformed),
+                                           width, rtol=1e-12, atol=0)
+
+
 class IsiTestCase(unittest.TestCase):
     def setUp(self):
         self.test_array_2d = np.array([[0.3, 0.56, 0.87, 1.23],

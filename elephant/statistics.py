@@ -1761,7 +1761,7 @@ def fftkernel(x, w):
 
 def logexp(x):
     if x < 1e2:
-        y = np.log(1 + np.exp(x))
+        y = np.log1p(np.exp(x))
     else:
         y = x
     return y
@@ -1769,7 +1769,7 @@ def logexp(x):
 
 def ilogexp(x):
     if x < 1e2:
-        y = np.log(np.exp(x) - 1)
+        y = np.log(np.expm1(x))
     else:
         y = x
     return y
