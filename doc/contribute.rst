@@ -366,7 +366,7 @@ A pull request is ready for review when it meets the following requirements:
 * **Original work.** You have the right to submit the code under Elephant's
   BSD-3-Clause license: it is your own work, or it is adapted from a source
   under a BSD-compatible license (e.g., BSD, MIT, Apache-2.0). Name the source
-  and its license in a comment above adapted code. This also applies to code
+  in a comment above adapted code and include the license and copyright. This also applies to code
   produced with AI tools.
 * **One topic per pull request.** A pull request addresses a single bug,
   feature, or improvement. It should be as large as necessary and as small as
