@@ -10,7 +10,7 @@ https://elephant.readthedocs.io/en/latest/contribute.html -->
 ## Tests
 <!-- New or changed tests, how you ran them, results. -->
 
-## [Optional] AI disclosure
+## AI disclosure (write 'None' if no AI tools were used)
 <!-- Which AI tools or models did you use, and what for -->
 
 ## Checklist
