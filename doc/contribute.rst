@@ -483,11 +483,6 @@ At the maintainers' discretion, bug reporters and PR testers may be added to the
 Authors list: substantial contributions
 ---------------------------------------
 
-.. warning::
-
-    Have a look at this a bit more carefully cause of the legal stuff involved.
-    I'll remove this warning after review. -HAJ
-
 We welcome contributors who put substantial time and effort into Elephant.
 The :doc:`authors` page lists people who have made such contributions, and
 maintainers will invite you to add yourself to it. This is usually the case
