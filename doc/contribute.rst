@@ -149,7 +149,7 @@ your local machine.
    in `Fork a repo <https://help.github.com/en/github/getting-started-with-github/fork-a-repo>`_.
    Download Elephant source code from your forked repo::
 
-    $ git clone git://github.com/<your-github-profile>/elephant.git
+    $ git clone https://github.com/<your-github-profile>/elephant.git
     $ cd elephant
 
 2. Set up the virtual environment (either via pip or conda):
@@ -495,11 +495,6 @@ if you have, for example:
   improvements to the documentation or tutorials across releases,
 * provided substantial scientific input, such as the method that a module
   implements.
-
-The authors list is a form of recognition; it does not affect copyright.
-Every merged contribution is covered by Elephant's BSD-3-Clause license,
-whose copyright notice names all "Elephant authors and contributors",
-whether or not you are listed on the authors page.
 
 
 .. _get_in_touch:
