@@ -485,7 +485,7 @@ Authors list: substantial contributions
 
 We welcome contributors who put substantial time and effort into Elephant.
 The :doc:`authors` page lists people who have made such contributions, and
-maintainers will invite you to add yourself to it. This is usually the case
+maintainers may invite you to add yourself to it. This is usually the case
 if you have, for example:
 
 * contributed a new function, class, or module that was merged into Elephant,
