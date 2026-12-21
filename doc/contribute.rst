@@ -152,6 +152,11 @@ your local machine.
     $ git clone https://github.com/<your-github-profile>/elephant.git
     $ cd elephant
 
+   Add the main Elephant repository as a remote named ``upstream``, so you can
+   start new work from its latest version::
+
+    $ git remote add upstream https://github.com/NeuralEnsemble/elephant.git
+
 2. Set up the virtual environment (either via pip or conda):
 
 .. tabs::
@@ -206,6 +211,32 @@ want to add in Elephant. This includes, in particular:
    * fixing a bug;
    * improving the documentation;
    * adding a new functionality.
+
+.. _git_workflow:
+
+Working with git
+----------------
+
+Work on each contribution in its own branch, created from the latest
+``master`` of the main repository. Name it after the issue, for example::
+
+    $ git fetch upstream
+    $ git checkout -b 123-statistics-x upstream/master
+
+One branch per contribution keeps each pull request to a single topic and lets
+you work on a second pull request without the changes getting mixed.
+
+While you work, commit your changes to this branch. Check which files you
+changed with ``git status`` and add only those that belong to this change,
+rather than everything with ``git add .``, for example::
+
+    $ git status
+    $ git add elephant/statistics.py elephant/test/test_statistics.py
+    $ git commit -m "Add statistics_x to the statistics module"
+
+When you are ready, push the branch to your fork::
+
+    $ git push -u origin 123-statistics-x
 
 Writing code
 ------------
@@ -415,16 +446,17 @@ Now you're ready to share the code publicly.
 1.  Go through the :ref:`self-review checklist <self_review_checklist>`
     above.
 
-2.  Commit and push your changes to your fork:
+2.  Commit and push your branch to your fork (see :ref:`git_workflow`):
 
     .. code-block:: sh
 
-        git add .
+        git add <changed files>
         git commit -m "informative commit message"
-        git push
+        git push -u origin 123-statistics-x
 
 3.  Open a `pull request <https://github.com/NeuralEnsemble/elephant/pulls>`_
-    against the ``master`` branch and fill in the pull request template.
+    from your branch against the ``master`` branch and fill in the pull request
+    template.
 
 
 That's all! We're happy to assist you throughout the process of contributing.
@@ -540,7 +572,7 @@ The documentation in :file:`doc/` folder is written in `reStructuredText
 documentation locally on a Linux system, follow these steps:
 
 1. Install requirements-docs.txt and requirements-tutorials.txt the same way
-   it's explained in :ref:`set_up_an_environment` step 3:
+   it's explained in :ref:`set_up_an_environment` step 2:
 
    .. code-block:: sh
 
