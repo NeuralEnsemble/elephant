@@ -478,6 +478,7 @@ end of the commit message so that everyone is credited:
 If you do not want to be listed in the release notes, tick the corresponding
 box in the pull request template.
 
+At the maintainers' discretion, bug reporters and PR testers may be added to the list.
 
 Authors list: substantial contributions
 ---------------------------------------
