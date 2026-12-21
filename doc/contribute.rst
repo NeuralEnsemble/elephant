@@ -380,6 +380,8 @@ A pull request is ready for review when it meets the following requirements:
 * **At most two open pull requests.** Contributors who are not maintainers may
   have at most two pull requests open at the same time. This keeps the review
   load manageable and lets us give each pull request proper attention.
+* **No unnecessary changes to the dependencies.** The need to change the
+  dependencies should be well documented and motivated.
 
 
 .. _self_review_checklist:
