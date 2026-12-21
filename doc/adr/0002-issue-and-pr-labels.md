@@ -34,12 +34,13 @@ Group: labels in the same group share one colour.
 | `build html` | Remove | | This will trigger the upload of the docs html files as artifact in github actions | |
 
 ## Decision
-Proposed: the label table above.
+Accepted: the label table above.
 - Labels in the same group share one colour; the colours are picked when the labels are changed.
 - The labels are changed on GitHub once the contributor guide pull request is accepted.
 
 ## Discussion
-- [ ] Also add `minor` / `major` labels for authorship scoping?
-	- Open; linked to the authorship criteria in ADR 3.
+- [x] Also add `minor` / `major` labels for authorship scoping?
+	- Linked to the authorship criteria in ADR 3.
+	- Decision: no; ADR 3 keeps the authors-list criteria open-ended, so no labels are needed for it.
 - [x] Any other suggestions
 	- Decision: rename `bugfix` to `fix`, add a `CI` label (and take CI out of `build`), rename `provenance` to `provenance related`, give related labels one colour (see the table).

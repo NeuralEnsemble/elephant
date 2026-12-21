@@ -10,7 +10,7 @@
 	- no statement of what happens to PRs that do not meet the bar,
 	- automatic authorship for any PR (contributors were asked to add themselves to `doc/authors.rst`).
 - Goal: raise the bar without discouraging genuine (incl. first-time) contributors; make expectations explicit and automate checks (templates, CI) where possible.
-- How other projects handle it:
+- Some cherry picked examples on how other projects handle it:
 	- [numpy](https://numpy.org/contribute/): cap on open PRs for non-maintainers.
 	- [scipy](https://scipy.github.io/devdocs/dev/conduct/ai_policy.html): a human must be in the loop.
 	- [pandas](https://pandas.pydata.org/docs/dev/development/contributing.html): disclose tool/model and what it was used for; must not use AI to speak for you; self-review skill for contributors.
@@ -35,15 +35,15 @@
 - The mailing list is kept.
 
 ### Before opening a PR
-- Open or link an issue first and wait for maintainer agreement.
+- Open or link an issue first and wait for maintainer agreement, marked by the `ready-for-PR` label.
 - Trivial changes are exempt, defined with examples: typos, broken links, small docstring fixes.
 - The guide also lists counter-examples that are not trivial even if small: algorithm optimizations, new functions/algorithms/modules, extensions to functionality, new tutorials, extensions to the unit tests.
 - At most 2 open PRs per non-maintainer contributor.
 
 ### PR requirements
 - PR template with required fields: linked issue, what/why, how it was tested, AI disclosure.
-- Checkboxes: issue approved by a maintainer (or trivial), fast CI passes, contributor can explain all changes.
-- Statement of originality (checkbox): the work is the contributor's own, or adapted from a source under a BSD-compatible license that is named in the code.
+- Checkboxes: issue approved by a maintainer (or trivial), self-review checklist done (links to the checklist in the guide), test suite run locally and/or CI monitored once triggered by the PR, contributor can explain all changes.
+- Statement of originality (checkbox): "I have the right to submit this work under BSD-3-Clause."
 - Fast CI must pass before a review is requested (not for first-time contributors, whose CI needs maintainer approval).
 - One topic per PR, "as large as necessary, as small as possible".
 
@@ -54,8 +54,9 @@
 ### Recognition
 - Two tiers instead of three.
 - All contributors: credited in the release notes, list generated from git log (incl. `Co-authored-by:`), first-timers marked.
-- `doc/authors.rst`: "Maintainers will invite you to add yourself to the authors list."; nobody adds themselves unprompted.
+- `doc/authors.rst`: "Maintainers may invite you to add yourself to the authors list."; nobody adds themselves unprompted.
 - Contributors can opt out of being listed in the release notes.
+- At the maintainers' discretion, bug reporters and PR testers may be added to the release notes.
 - The guide states open-ended example criteria for the authors list, it does not address authorship vs copyright.
 
 ### Other welcome contributions
