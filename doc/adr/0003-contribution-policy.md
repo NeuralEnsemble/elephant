@@ -39,6 +39,8 @@
 - Trivial changes are exempt, defined with examples: typos, broken links, small docstring fixes.
 - The guide also lists counter-examples that are not trivial even if small: algorithm optimizations, new functions/algorithms/modules, extensions to functionality, new tutorials, extensions to the unit tests.
 - At most 2 open PRs per non-maintainer contributor.
+- Working on someone else's issue: comment on a `ready-for-PR` issue, a maintainer assigns it and sets `in-progress`, then open the PR. Not needed for the issue's author (once agreed), maintainers, or trivial changes.
+- Claims are assigned by hand by a maintainer; no `/take` bot at the current volume (pandas and scikit-learn use one).
 
 ### PR requirements
 - PR template with required fields: linked issue, what/why, how it was tested, AI disclosure.

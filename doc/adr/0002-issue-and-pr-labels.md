@@ -27,7 +27,7 @@ Group: labels in the same group share one colour.
 | `needs-triage` | New | Status |  | Issue: not yet looked at by a maintainer |
 | `needs-discussion` | New | Status |  | Issue: idea or scope not agreed yet |
 | `ready-for-PR` | New | Status |  | Issue: agreed by a maintainer, a PR may be opened |
-| `in-progress` | New | Status |  | Issue: someone is working on it, see linked PR |
+| `in-progress` | New | Status |  | Issue: assigned to a contributor who is working on it |
 | `help wanted` | Keep | Status | Indicates that a maintainer wants help on an issue or pull request | |
 | `duplicate` | Keep | Resolution | Indicates similar issues, pull requests, or discussions | |
 | `wontfix` | Keep | Resolution | Indicates that work won't continue on an issue, pull request, or discussion | |
