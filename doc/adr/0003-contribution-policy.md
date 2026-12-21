@@ -56,6 +56,7 @@
 - All contributors: credited in the release notes, list generated from git log (incl. `Co-authored-by:`), first-timers marked.
 - `doc/authors.rst`: "Maintainers will invite you to add yourself to the authors list."; nobody adds themselves unprompted.
 - Contributors can opt out of being listed in the release notes.
+- The guide states open-ended example criteria for the authors list, it does not address authorship vs copyright.
 
 ### Other welcome contributions
 - Listed in the guide: bug reports, documentation, tutorials, testing PRs.
@@ -77,13 +78,14 @@
 - Generating `CONTRIBUTING.md` from `doc/contribute.rst` (e.g. with pandoc): the full guide is too long for GitHub's Contributing tab.
 
 ## Discussion
-- [ ] Should `doc/contribute.rst` state the criteria for when maintainers invite you to the authors list, or leave it open-ended?
+- [x] Should `doc/contribute.rst` state the criteria for when maintainers invite you to the authors list, or leave it open-ended?
     - welcoming intro ("We welcome contributors who put substantial time and effort into Elephant.");
     - example criteria (new function/class/module, substantial extension or improvement, sustained contributions, substantial scientific input);
     - a paragraph separating authorship from copyright (the BSD-3-Clause notice names all "Elephant authors and contributors").
 	- To check: is separating authorship from copyright legally sound? Under BSD any small contribution could otherwise warrant authorship.
-    - Move to accepted after review
-- [ ] Should the guide state what we review and roughly how long a review may take?
+	- Decision: keep the welcoming intro and the example criteria. The paragraph separating authorship from copyright is removed and left unaddressed for now (see Accepted, "Recognition").
+- [x] Should the guide state what we review and roughly how long a review may take?
+	- Decision: no; reviews may sometimes become very complex, so the guide gives neither a review scope nor a timeline.
 - [x] Agent instructions in the repo: should we have an `AGENTS.md` and/or a `CLAUDE.md`?
 	- Decision: a simple `AGENTS.md` for now, extended gradually; no `CLAUDE.md` (see Accepted, "Repository files").
 - [x] Location of `CONTRIBUTING.md`: `.github/` or repo root?
