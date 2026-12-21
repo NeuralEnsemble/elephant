@@ -64,6 +64,27 @@ ticket with the "Feature request / Enhancement" template. Describe what should
 be implemented and why it makes sense.
 
 
+.. _working_on_an_existing_issue:
+
+Working on an existing issue
+----------------------------
+
+To work on an issue that someone else opened, look for one labelled
+``ready-for-PR`` and:
+
+1. Comment on the issue that you would like to work on it.
+2. Wait for a maintainer to reply. The maintainer assigns the issue to you and
+   changes its label to ``in-progress``.
+3. Open a pull request that links to the issue, as in step 3 of the
+   contribution flow above.
+
+Issues labelled ``in-progress`` already have someone working on them.
+
+You do not need to ask if you opened the issue yourself (once a maintainer has
+agreed to it), if you are a maintainer, or if the change is
+:ref:`trivial <trivial_changes>`.
+
+
 .. _trivial_changes:
 
 What counts as trivial
